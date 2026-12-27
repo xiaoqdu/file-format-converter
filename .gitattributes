@@ -1,0 +1,9 @@
+* text=auto
+# 启动脚本是 GBK + CRLF 的成品，别让 git 改字节
+*.bat -text
+*.vbs -text
+# 图片按二进制处理
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary

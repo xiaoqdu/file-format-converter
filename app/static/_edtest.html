@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aconvert 本地版</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">aconvert<i>本地版</i></div>
+  <nav id="nav"></nav>
+  <div class="caps" id="caps"></div>
+</header>
+
+<main id="main">
+  <section id="home" class="page active">
+    <h1>在线文件转换，离线跑</h1>
+    <p class="sub" id="sub">九类转换 + 工具，文件不出本机，不限制大小和次数。</p>
+
+    <div class="quick" id="quick">
+      <div class="q-head">快捷转换<span>任意文件 → 28 种常见格式</span></div>
+      <div class="q-body">
+        <input type="file" id="quick-file" hidden>
+        <button id="quick-pick" class="q-file">选择文件</button>
+        <span class="q-name" id="quick-name">未选择</span>
+        <select id="quick-format"></select>
+        <button class="primary" id="quick-go">转换</button>
+        <span class="status" id="quick-status"></span>
+      </div>
+      <div class="results" id="quick-results"></div>
+    </div>
+
+    <div class="grid" id="cat-grid"></div>
+    <h2 class="sec">工具箱</h2>
+    <div class="grid tools" id="tool-grid"></div>
+  </section>
+
+  <section id="convert" class="page">
+    <h1 id="convert-title"></h1>
+    <div class="drop" id="drop">
+      <input type="file" id="file" multiple hidden>
+      <p class="drop-main">把文件拖到这里，或 <button id="pick" class="link">选择文件</button></p>
+      <p class="drop-hint" id="drop-hint"></p>
+    </div>
+    <ul class="filelist" id="filelist"></ul>
+
+    <div class="panel" id="convert-panel">
+      <div class="row" id="target-row">
+        <label>目标格式</label>
+        <select id="target"></select>
+        <span class="count" id="target-count"></span>
+      </div>
+      <div class="row" id="url-row" hidden>
+        <label>网页地址</label>
+        <input type="url" id="url" placeholder="https://">
+      </div>
+
+      <div class="advanced">
+        <label class="switch"><input type="checkbox" id="adv-toggle"> 显示更多选项</label>
+        <div class="adv-body" id="adv-body"></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="go">开始转换</button>
+        <span class="status" id="status"></span>
+      </div>
+    </div>
+
+    <div class="results" id="results"></div>
+  </section>
+
+  <section id="edit" class="page">
+    <h1>文档编辑器</h1>
+    <p class="sub">载入 html / docx / xlsx / pptx / odt / ods / odp / rtf / txt / pdf，在浏览器里改，存回 HTML、TXT、MD、PDF 或 DOCX。</p>
+
+    <div class="ed-wrap">
+      <div class="ed-bar">
+        <button id="ed-load" class="q-file">载入文件</button>
+        <input type="file" id="ed-file" hidden>
+        <span class="ed-name" id="ed-name">未载入</span>
+        <span class="ed-sep"></span>
+        <button data-cmd="bold" title="加粗"><b>B</b></button>
+        <button data-cmd="italic" title="斜体"><i>I</i></button>
+        <button data-cmd="underline" title="下划线"><u>U</u></button>
+        <button data-block="h1">H1</button>
+        <button data-block="h2">H2</button>
+        <button data-block="p">正文</button>
+        <button data-cmd="insertUnorderedList">• 列表</button>
+        <button data-cmd="insertOrderedList">1. 列表</button>
+        <button data-cmd="justifyLeft">左</button>
+        <button data-cmd="justifyCenter">中</button>
+        <button data-cmd="justifyRight">右</button>
+        <button data-cmd="removeFormat">清格式</button>
+        <button id="ed-source">查看 HTML</button>
+      </div>
+
+      <div id="ed-surface" class="ed-surface" contenteditable="true"></div>
+      <textarea id="ed-source-area" class="ed-source" hidden spellcheck="false"></textarea>
+
+      <div class="ed-foot">
+        <select id="ed-format">
+          <option value="html">HTML</option>
+          <option value="txt">TXT</option>
+          <option value="md">MD</option>
+          <option value="pdf">PDF</option>
+          <option value="docx">DOCX</option>
+        </select>
+        <button class="primary" id="ed-save">保存文件</button>
+        <span class="status" id="ed-status"></span>
+        <span class="ed-count" id="ed-count"></span>
+      </div>
+      <div class="results" id="ed-results"></div>
+    </div>
+  </section>
+
+  <section id="tool" class="page">
+    <h1 id="tool-title"></h1>
+    <div class="drop" id="tool-drop">
+      <input type="file" id="tool-file" multiple hidden>
+      <p class="drop-main">把文件拖到这里，或 <button id="tool-pick" class="link">选择文件</button></p>
+      <p class="drop-hint" id="tool-hint"></p>
+    </div>
+    <ul class="filelist" id="tool-filelist"></ul>
+    <div class="panel">
+      <div class="adv-body open" id="tool-params"></div>
+      <div class="actions">
+        <button class="primary" id="tool-go">执行</button>
+        <span class="status" id="tool-status"></span>
+      </div>
+    </div>
+    <div class="results" id="tool-results"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+<script>
+window.addEventListener('load', async () => {
+  await new Promise(r => setTimeout(r, 400));
+  go('edit');
+  const body = ['aconvert 本地版 · 文档编辑器自测',
+    '这段文字是从一个 txt 文件载入的，下面几行用来检查排版、字号和行距。',
+    '第二段：支持加粗、斜体、标题级别、列表、对齐，以及切换查看原始 HTML。',
+    '第三段：改完可以存回 HTML / TXT / MD / PDF / DOCX 五种格式。'].join('\n');
+  const f = new File([new TextEncoder().encode(body)], '自测文档.txt', { type: 'text/plain' });
+  const id = await uploadOne(f);
+  const j = await (await fetch('/api/doc/load?id=' + encodeURIComponent(id))).json();
+  document.querySelector('#ed-surface').innerHTML = j.html;
+  document.querySelector('#ed-source-area').value = j.html;
+  document.querySelector('#ed-name').textContent = '自测文档.txt';
+  document.querySelector('#ed-status').textContent = '已载入（' + j.kind + '）';
+  document.querySelector('#ed-status').className = 'status ok';
+  updateCount();
+  // 演示一次格式化：把第一段设成 H2
+  const first = document.querySelector('#ed-surface p');
+  const h = document.createElement('h2');
+  h.textContent = first.textContent;
+  first.replaceWith(h);
+  updateCount();
+  document.title = 'ED-READY';
+});
+</script>
+</body>
+</html>
+
+

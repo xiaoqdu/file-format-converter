@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>文件格式转换器 · 加工机</title>
+<style>
+  :root{ color-scheme:dark;
+    --ink:#e8edf4; --dim:#8b98a8; --faint:#5f6b7a;
+    --panel:#0e1217; --line:#2c343d;
+    --amber:#ffb43a; --amber2:#ff8d2a; --green:#59d18c; --red:#ff6b5e;
+    --metal1:#3b4551; --metal2:#242c35; --metal3:#161c22;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:
+      radial-gradient(1100px 640px at 50% -8%, #1d2733 0%, #0d1116 55%, #07090c 100%) fixed;
+    color:var(--ink);
+    font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    user-select:none;
+  }
+  /* 地面光斑 */
+  body:before{
+    content:"";position:fixed;left:50%;bottom:0;width:900px;height:220px;transform:translateX(-50%);
+    background:radial-gradient(50% 100% at 50% 100%,rgba(255,180,58,.10),transparent 72%);
+    pointer-events:none;
+  }
+
+  header{max-width:1120px;margin:0 auto;padding:20px 22px 10px;display:flex;align-items:center;gap:14px}
+  .brand{font-weight:700;font-size:16px;letter-spacing:.4px}
+  .brand i{color:var(--amber);font-style:normal}
+  .brand small{display:block;color:var(--faint);font-weight:400;font-size:12px;letter-spacing:0}
+  .lamp{margin-left:auto;display:flex;align-items:center;gap:9px;color:var(--dim);font-size:13px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#39434e;transition:.2s}
+  body[data-state="run"] .dot{background:var(--amber);box-shadow:0 0 16px 3px rgba(255,180,58,.65);animation:pulse .9s infinite}
+  body[data-state="done"] .dot{background:var(--green);box-shadow:0 0 16px 3px rgba(89,209,140,.55)}
+  body[data-state="err"] .dot{background:var(--red);box-shadow:0 0 16px 3px rgba(255,107,94,.6)}
+  @keyframes pulse{50%{opacity:.3}}
+
+  main{
+    max-width:1120px;margin:0 auto;padding:0 22px 24px;
+    display:grid;grid-template-columns:470px 1fr;gap:26px;align-items:start;
+  }
+
+  /* ================= 机器 ================= */
+  .machine{position:relative;--wob:0}
+  body[data-state="err"] .machine{animation:shake .34s 2}
+  @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+  /* 进料斗 */
+  .hopper{
+    position:relative;padding:16px 18px 14px;border-radius:18px 18px 4px 4px;cursor:pointer;
+    background:linear-gradient(180deg,var(--metal1),#1a2129 88%);
+    border:1px solid #3d4753;border-bottom:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10), inset 0 -10px 24px rgba(0,0,0,.45), 0 8px 22px rgba(0,0,0,.45);
+    transition:.18s;
+  }
+  .hopper:hover{filter:brightness(1.06)}
+  .hopper.hot{border-color:var(--amber);box-shadow:inset 0 0 44px rgba(255,180,58,.20), 0 0 0 3px rgba(255,180,58,.14)}
+  .hrow{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .hrow b{font-size:13.5px;font-weight:600;letter-spacing:.3px}
+  .hrow span{color:var(--faint);font-size:11.5px;margin-left:auto}
+  .slot{
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    padding:15px 12px;border-radius:11px;
+    border:1.5px dashed #4d5b69;background:linear-gradient(180deg,#0c1116,#0a0e12);
+    color:var(--dim);font-size:13px;box-shadow:inset 0 8px 20px rgba(0,0,0,.7);
+  }
+  .slot b{color:var(--ink);font-weight:600}
+  .slot.filled{border-style:solid;border-color:#3f4a56;color:#aeb9c6}
+
+  /* 机身 */
+  .chassis{
+    position:relative;padding:14px 16px 26px;border-top:none;
+    background:
+      repeating-linear-gradient(180deg,rgba(255,255,255,.028) 0 1px,transparent 1px 4px),
+      linear-gradient(180deg,#333d48 0%,#222a33 16%,#171d24 78%,#11161b 100%);
+    border-left:1px solid #3d4753;border-right:1px solid #3d4753;
+    box-shadow:inset 0 0 70px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .plate{
+    display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#7d8a99;font-size:11px;letter-spacing:1.4px;
+  }
+  .plate:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.10),transparent)}
+  .leds{display:flex;gap:5px}
+  .leds i{width:7px;height:7px;border-radius:2px;background:#2a333d}
+  body[data-state="run"] .leds i:nth-child(1){background:var(--amber);box-shadow:0 0 8px rgba(255,180,58,.7)}
+  body[data-state="done"] .leds i:nth-child(2){background:var(--green);box-shadow:0 0 8px rgba(89,209,140,.7)}
+  body[data-state="err"] .leds i:nth-child(3){background:var(--red);box-shadow:0 0 8px rgba(255,107,94,.7)}
+  .chamber{
+    position:relative;height:216px;border-radius:12px;overflow:hidden;
+    background:radial-gradient(130% 110% at 50% -10%,#101821,#05070a 75%);
+    border:1px solid #05080b;
+    box-shadow:inset 0 0 60px rgba(0,0,0,.95), 0 0 0 4px rgba(0,0,0,.35), 0 0 0 5px rgba(255,255,255,.035);
+  }
+  .chamber:after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(118deg,rgba(255,255,255,.10) 0 24%,rgba(255,255,255,.03) 24% 30%,transparent 30% 100%);
+  }
+  .glow{position:absolute;inset:0;opacity:0;transition:.45s;
+    background:radial-gradient(62% 62% at 50% 68%,rgba(255,150,50,.55),transparent 72%)}
+  body[data-state="run"] .glow{opacity:1;animation:breathe 1.5s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.42}}
+
+  svg.gears{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:180px;height:180px}
+  .g{transform-box:fill-box;transform-origin:center}
+  .rot{animation:rot 3.4s linear infinite}
+  .rot.rev{animation:rot 2.2s linear infinite reverse}
+  .rot.slow{animation-duration:5.2s}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  body:not([data-state="run"]) .rot{animation-play-state:paused}
+
+  .screen{
+    position:absolute;left:12px;right:12px;top:11px;z-index:4;display:flex;align-items:center;gap:9px;
+    font-variant-numeric:tabular-nums;
+  }
+  .bar{flex:1;height:7px;border-radius:99px;background:#141b22;overflow:hidden;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}
+  .bar span{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--amber2),var(--amber));transition:width .22s;
+    box-shadow:0 0 12px rgba(255,180,58,.55)}
+  body[data-state="done"] .bar span{background:linear-gradient(90deg,#37a86e,var(--green));box-shadow:0 0 12px rgba(89,209,140,.5)}
+  body[data-state="err"] .bar span{background:var(--red);box-shadow:0 0 12px rgba(255,107,94,.5)}
+  .pct{font-size:12px;color:#93a0ae;min-width:40px;text-align:right;letter-spacing:.5px}
+
+  /* 出料口 */
+  .chute{
+    position:relative;height:62px;border-radius:0 0 16px 16px;
+    background:
+      repeating-linear-gradient(135deg,rgba(255,180,58,.16) 0 10px,rgba(0,0,0,0) 10px 20px),
+      linear-gradient(180deg,#2b333d,#12171d);
+    border:1px solid #3d4753;border-top:none;
+    box-shadow:inset 0 8px 18px rgba(0,0,0,.6), 0 20px 34px rgba(0,0,0,.55);
+    display:flex;align-items:flex-end;justify-content:center;padding-bottom:9px;
+  }
+  .mouth{position:relative;width:196px;height:19px;border-radius:0 0 11px 11px;
+    background:#04060a;box-shadow:inset 0 7px 14px rgba(0,0,0,.95), 0 0 0 1px #000}
+  .flap{position:absolute;inset:0;transform-origin:top center;border-radius:0 0 9px 9px;
+    background:linear-gradient(180deg,#46525f,#232b34);transition:transform .3s cubic-bezier(.3,1.4,.5,1);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+  .chute.open .flap{transform:rotateX(80deg)}
+
+  /* 底座 + 脚 */
+  .base{position:relative;height:16px;margin:0 8px;border-radius:0 0 12px 12px;
+    background:linear-gradient(180deg,#0e1318,#05080b);box-shadow:0 26px 40px rgba(0,0,0,.6)}
+  .feet{display:flex;justify-content:space-between;padding:0 26px}
+  .feet i{display:block;width:44px;height:9px;border-radius:0 0 6px 6px;background:linear-gradient(180deg,#1c232b,#0a0e12)}
+
+  /* 控制面板 */
+  .panel{
+    margin-top:16px;padding:13px 15px;border-radius:14px;display:flex;align-items:center;gap:11px;
+    background:linear-gradient(180deg,rgba(40,48,58,.92),rgba(17,22,28,.95));
+    border:1px solid var(--line);box-shadow:0 16px 34px rgba(0,0,0,.5);
+  }
+  .panel label{color:var(--dim);font-size:12.5px;white-space:nowrap}
+  select{
+    flex:1;appearance:none;background:#0b1015;color:var(--ink);border:1px solid #333e49;border-radius:9px;
+    padding:9px 30px 9px 11px;font-size:13px;outline:none;cursor:pointer;
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%238b98a8' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;
+  }
+  select:focus{border-color:var(--amber)}
+  .go{
+    border:none;border-radius:11px;padding:11px 20px;font-size:14px;font-weight:600;letter-spacing:.6px;
+    background:linear-gradient(180deg,var(--amber),var(--amber2));color:#241503;cursor:pointer;white-space:nowrap;
+    box-shadow:0 8px 18px rgba(255,150,40,.26), inset 0 1px 0 rgba(255,255,255,.45);transition:.15s;
+  }
+  .go:hover:not([disabled]){filter:brightness(1.07)}
+  .go:active:not([disabled]){transform:translateY(1px)}
+  .go[disabled]{filter:grayscale(.65) brightness(.72);cursor:not-allowed;box-shadow:none}
+
+  /* 托盘：卡片从这里掉出来 */
+  .tray{position:relative;min-height:6px;padding:2px 0 4px}
+  .card{
+    position:relative;margin:0 auto 10px;background:linear-gradient(180deg,#fbfcfe,#e9eef6);color:#141b24;
+    border-radius:12px;padding:11px 13px;display:flex;align-items:center;gap:11px;
+    box-shadow:0 16px 32px rgba(0,0,0,.5), inset 0 1px 0 #fff;
+    animation:drop .78s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  @keyframes drop{
+    0%{transform:translateY(-26px) rotate(-6deg) scale(.96);opacity:0}
+    58%{transform:translateY(7px) rotate(1.6deg) scale(1)}
+    78%{transform:translateY(-4px) rotate(-.7deg)}
+    100%{transform:none;opacity:1}
+  }
+  .card .ico{width:36px;height:42px;border-radius:6px;background:#d8e1ed;display:grid;place-items:center;
+    font-size:10.5px;font-weight:800;color:#3b4a5c;letter-spacing:.4px;flex:none}
+  .card .meta{flex:1;min-width:0}
+  .card .nm{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .sub{color:#65727f;font-size:11.5px;margin-top:2px}
+  .card a,.card button{border:none;border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer;
+    background:#141b24;color:#fff;text-decoration:none;white-space:nowrap;font-family:inherit}
+  .card button.ghost{background:#ccd6e2;color:#232f3b}
+  .card a:hover{background:#26313d}
+
+  /* ================= 右栏控制台 ================= */
+  .console{display:flex;flex-direction:column;gap:14px;padding-top:2px}
+  .box{
+    border-radius:14px;padding:14px 16px;background:linear-gradient(180deg,rgba(20,26,33,.9),rgba(12,16,21,.92));
+    border:1px solid #232c35;box-shadow:0 14px 30px rgba(0,0,0,.35);
+  }
+  .box h3{margin:0 0 10px;font-size:12px;font-weight:600;color:#7f8c9b;letter-spacing:1.6px;text-transform:uppercase}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.05)}
+  .kv:last-child{border:none}
+  .kv b{font-weight:500;color:#c6d0dc;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kv span{color:var(--faint);white-space:nowrap}
+  .count{display:flex;align-items:baseline;gap:8px}
+  .count em{font-style:normal;font-size:34px;font-weight:700;letter-spacing:1px;
+    background:linear-gradient(180deg,#fff,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .count i{font-style:normal;color:var(--faint);font-size:12px}
+  .chips{display:flex;flex-direction:column;gap:6px;max-height:170px;overflow:auto}
+  .chip{display:flex;align-items:center;gap:8px;font-size:12px;color:#bcc7d4;
+    background:#121820;border:1px solid #232d37;border-radius:9px;padding:6px 9px}
+  .chip.cur{border-color:var(--amber);color:var(--amber)}
+  .chip .nmx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip button{border:none;background:none;color:#5f6b7a;cursor:pointer;font-size:13px;padding:0 2px;font-family:inherit}
+  .chip button:hover{color:var(--red)}
+  .empty{color:#4b5563;font-size:12px}
+  .out{display:flex;gap:8px;align-items:center;font-size:12px;color:#aeb9c6;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.05)}
+  .out:last-child{border:none}
+  .out a{color:var(--amber);text-decoration:none;margin-left:auto;font-size:11.5px}
+  .out span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .hint{grid-column:1/-1;text-align:center;color:var(--faint);font-size:12px;min-height:18px}
+  .hint.bad{color:var(--red)}
+
+  .puff{position:absolute;width:26px;height:26px;border-radius:50%;opacity:0;pointer-events:none;z-index:5;
+    background:radial-gradient(rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
+  .puff.go{animation:up 1.6s ease-out forwards}
+  @keyframes up{0%{opacity:.8;transform:translateY(0) scale(.5)}100%{opacity:0;transform:translateY(-130px) scale(2)}}
+
+  footer{max-width:1120px;margin:0 auto;padding:0 22px 20px;color:#3d4752;font-size:12px}
+  footer a{color:#5f6b7a;text-decoration:none}
+  footer a:hover{color:var(--amber)}
+</style>
+</head>
+<body data-state="idle">
+<header>
+  <div class="brand">aconvert <i>加工机</i>
+    <small>把文件丢进机器 → 选一个格式 → 加工好从底部掉出来</small></div>
+  <div class="lamp"><span class="dot"></span><span id="lamp">待机</span></div>
+</header>
+
+<main>
+  <!-- 左：机器 -->
+  <div>
+    <div class="machine" id="machine">
+      <div class="hopper" id="hopper" title="点击选择文件，或把文件拖进来">
+        <div class="hrow"><b>进料口</b><span>可多选，一件件加工</span></div>
+        <div class="slot" id="slot"><b id="slotText">＋ 放入文件</b><span id="slotSub">拖到这里也可以</span></div>
+      </div>
+
+      <div class="chassis">
+        <div class="plate">AC-1 FILE PROCESSOR<span class="leds"><i></i><i></i><i></i></span></div>
+        <div class="chamber" id="chamber">
+          <svg class="gears" viewBox="0 0 200 200" aria-hidden="true">
+            <g id="gearA"></g>
+            <g id="gearB" transform="translate(52,36) scale(0.62)"></g>
+            <g id="gearC" transform="translate(112,104) scale(0.44)"></g>
+          </svg>
+          <div class="glow"></div>
+          <div class="screen">
+            <div class="bar"><span id="barFill"></span></div>
+            <div class="pct" id="pct">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chute" id="chute"><div class="mouth"><div class="flap"></div></div></div>
+      <div class="base"></div>
+      <div class="feet"><i></i><i></i></div>
+    </div>
+
+    <div class="tray" id="tray"></div>
+
+    <div class="panel">
+      <label for="fmt">输出为</label>
+      <select id="fmt"></select>
+      <button class="go" id="go" disabled>开始加工</button>
+    </div>
+  </div>
+
+  <!-- 右：控制台 -->
+  <div class="console">
+    <div class="box">
+      <h3>加工次数</h3>
+      <div class="count"><em id="cnt">0</em><i>件已完成</i></div>
+    </div>
+    <div class="box">
+      <h3>本次规格</h3>
+      <div class="kv"><span>源文件</span><b id="kvSrc">—</b></div>
+      <div class="kv"><span>目标格式</span><b id="kvFmt">PDF</b></div>
+      <div class="kv"><span>本机能力</span><b id="kvCap">检测中…</b></div>
+    </div>
+    <div class="box">
+      <h3>待加工队列 <span id="qlen" style="color:#4b5563">0</span></h3>
+      <div class="chips" id="queue"><div class="empty">还没有文件</div></div>
+    </div>
+    <div class="box">
+      <h3>最近产出</h3>
+      <div id="outs"><div class="empty">加工完的文件会出现在这里和机器下方</div></div>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">先放一个文件进来</div>
+</main>
+
+<footer><a href="/">← 打开完整工作台（九类转换 + 23 件工具箱）</a></footer>
+<input type="file" id="picker" multiple hidden>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const state = { files: [], running: false, done: 0 };
+
+/* ---------- 齿轮 ---------- */
+function gear(g, teeth, r, tooth, color) {
+  const cx = 100, cy = 100;
+  let d = '';
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2, a2 = a + Math.PI / teeth;
+    const P = (ang, rad) => `${(cx + Math.cos(ang) * rad).toFixed(1)} ${(cy + Math.sin(ang) * rad).toFixed(1)}`;
+    d += `${i ? 'L' : 'M'}${P(a, r)}L${P(a, r + tooth)}L${P(a2, r + tooth)}L${P(a2, r)}`;
+  }
+  d += 'Z';
+  g.innerHTML =
+    `<path class="rot" d="${d}" fill="${color}" stroke="#080c10" stroke-width="1.3"/>` +
+    `<circle class="rot" cx="${cx}" cy="${cy}" r="${r * .82}" fill="none" stroke="${color}" stroke-width="6" opacity=".5"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r * .5}" fill="#101820" stroke="${color}" stroke-width="3"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r * .16}" fill="${color}" opacity=".9"/>`;
+}
+gear($('#gearA'), 16, 62, 9, '#ffb43a');
+gear($('#gearB'), 12, 62, 9, '#7d8a99');
+gear($('#gearC'), 10, 62, 9, '#4d5b69');
+$('#gearB').querySelectorAll('.rot').forEach(e => e.classList.add('rev'));
+$('#gearC').querySelectorAll('.rot').forEach(e => e.classList.add('slow'));
+
+/* ---------- 格式 ---------- */
+const GROUPS = [
+  ['文档', ['pdf','docx','doc','xlsx','xls','pptx','ppt','html','txt']],
+  ['图片', ['jpg','png','gif','bmp','webp','svg','ico']],
+  ['视频', ['mp4','mov','mkv','wmv','webm','avi']],
+  ['音频', ['mp3','m4a','wav','wma','ogg','aac']],
+];
+const SUGGEST = { video:'mp4', audio:'mp3', image:'jpg', document:'pdf', ebook:'pdf', archive:'zip' };
+const EXT_CAT = {};
+const put = (list, cat) => list.split(' ').forEach(e => EXT_CAT[e] = cat);
+put('mp4 mkv avi wmv flv webm rm swf mpg mpeg m4v ts m2ts mts 3gp vob ogv asf divx','video');
+put('mp3 m4a wav wma ogg aac flac amr ra au aiff aif opus ac3 ape mka','audio');
+put('jpg jpeg png gif bmp tif tiff webp svg psd dds exr hdr jp2 tga pcx heic heif avif','image');
+put('doc docx xls xlsx ppt pptx odt ods odp rtf txt md html htm csv json yaml xml log','document');
+put('epub mobi azw azw3 fb2 lit pdb rb lrf cbr cbz','ebook');
+put('zip 7z tar wim rar','archive');
+
+$('#fmt').innerHTML = GROUPS.map(([n, l]) =>
+  `<optgroup label="${n}">${l.map(f => `<option value="${f}">${f.toUpperCase()}</option>`).join('')}</optgroup>`
+).join('');
+$('#fmt').value = 'pdf';
+$('#fmt').onchange = () => { $('#kvFmt').textContent = $('#fmt').value.toUpperCase(); };
+
+/* ---------- 能力 ---------- */
+fetch('/api/config').then(r => r.json()).then(cfg => {
+  const av = cfg.availability || {};
+  const rdy = Object.values(av).reduce((s, v) => s + (v.ready || 0), 0);
+  const tot = Object.values(av).reduce((s, v) => s + (v.total || 0), 0);
+  $('#kvCap').textContent = tot ? `实测 ${rdy}/${tot} 种格式` : '本地引擎';
+}).catch(() => { $('#kvCap').textContent = '离线（服务未启动）'; });
+
+/* ---------- 收文件 ---------- */
+const hopper = $('#hopper'), picker = $('#picker'), chute = $('#chute');
+hopper.onclick = () => picker.click();
+picker.onchange = e => { addFiles([...e.target.files]); picker.value = ''; };
+['dragenter','dragover'].forEach(t => document.addEventListener(t, e => {
+  e.preventDefault(); hopper.classList.add('hot');
+}));
+document.addEventListener('dragleave', e => {
+  if (e.relatedTarget === null) hopper.classList.remove('hot');
+});
+document.addEventListener('drop', e => {
+  e.preventDefault(); hopper.classList.remove('hot');
+  const fs = [...(e.dataTransfer?.files || [])];
+  if (fs.length) addFiles(fs);
+});
+
+function addFiles(list) {
+  for (const f of list) state.files.push(f);
+  if (state.files.length) {
+    const cat = EXT_CAT[(state.files[0].name.split('.').pop() || '').toLowerCase()];
+    if (cat && SUGGEST[cat]) { $('#fmt').value = SUGGEST[cat]; $('#kvFmt').textContent = SUGGEST[cat].toUpperCase(); }
+    toast(state.running ? '正在加工，等这件出来就轮到它' : `已放入 ${state.files.length} 个文件，选好格式点「开始加工」`);
+  }
+  render();
+}
+
+function render() {
+  const q = $('#queue');
+  q.innerHTML = state.files.length
+    ? state.files.map((f, i) =>
+        `<div class="chip${i === 0 && state.running ? ' cur' : ''}">
+           <span class="nmx" title="${esc(f.name)}">${esc(f.name)}</span>
+           <button data-i="${i}" title="移出">×</button>
+         </div>`).join('')
+    : '<div class="empty">还没有文件</div>';
+  q.querySelectorAll('button[data-i]').forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    if (state.running && +b.dataset.i === 0) return;
+    state.files.splice(+b.dataset.i, 1); render();
+  });
+  $('#qlen').textContent = state.files.length;
+  $('#slot').classList.toggle('filled', state.files.length > 0);
+  $('#slotText').textContent = state.files.length ? `${state.files.length} 个文件已就位` : '＋ 放入文件';
+  $('#slotSub').textContent = state.files.length ? '点击可继续添加' : '拖到这里也可以';
+  $('#kvSrc').textContent = state.files[0]?.name || state.lastSrc || '—';
+  $('#go').disabled = !state.files.length || state.running;
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+let hintTimer = 0;
+function toast(msg, bad = false) {
+  const h = $('#hint');
+  h.textContent = msg; h.classList.toggle('bad', bad);
+  clearTimeout(hintTimer);
+  if (!bad) hintTimer = setTimeout(() => {
+    h.textContent = state.running ? '加工中…' : (state.files.length ? '格式选好就开工' : '先放一个文件进来');
+  }, 4200);
+}
+
+/* ---------- 加工 ---------- */
+$('#go').onclick = run;
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !$('#go').disabled) run(); });
+
+async function run() {
+  if (state.running || !state.files.length) return;
+  const target = $('#fmt').value, src = state.files[0];
+  state.running = true; render();
+  setState('run', '加工中');
+  let p = 0;
+  const timer = setInterval(() => {
+    p = Math.min(88, p + (p < 50 ? 8 : p < 72 ? 4 : 1.3));
+    paint(p);
+  }, 230);
+  paint(0);
+
+  try {
+    const up = await fetch('/api/upload?name=' + encodeURIComponent(src.name), { method:'POST', body: src })
+      .then(r => r.json());
+    if (up.error) throw new Error(up.error);
+    const job = await fetch('/api/jobs', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ kind:'quick', target, files:[up.id], opts:{} }),
+    }).then(r => r.json());
+    if (job.error) throw new Error(job.error);
+
+    let st = {};
+    for (;;) {
+      await sleep(260);
+      st = await fetch('/api/jobs/' + job.id).then(r => r.json());
+      if (st.status === 'done' || st.status === 'error') break;
+    }
+    if (st.status !== 'done') throw new Error(st.error || '加工失败');
+    clearInterval(timer); paint(100);
+    await sleep(200);
+
+    chute.classList.add('open');
+    puff(0); puff(130); puff(250);
+    dropCard(job.id, String(st.result || ''), src);
+    state.done++;
+    $('#cnt').textContent = state.done;
+    addOut(job.id, String(st.result || ''));
+    state.files.shift(); state.lastSrc = src.name; render();
+    setState('done', '完成');
+    toast(`做好了一个：${st.result}`);
+  } catch (err) {
+    clearInterval(timer); paint(100);
+    setState('err', '故障');
+    toast(String(err.message || err).slice(0, 170), true);
+    const c = $('#chamber');
+    c.animate([{ transform:'translateX(0)' },{ transform:'translateX(-6px)' },
+               { transform:'translateX(6px)' },{ transform:'translateX(0)' }], { duration: 250, iterations: 2 });
+  } finally {
+    state.running = false;
+    setTimeout(() => chute.classList.remove('open'), 640);
+    render();
+  }
+}
+
+function dropCard(jobId, name, src) {
+  const tray = $('#tray');
+  const durl = `/api/download?job=${encodeURIComponent(jobId)}&name=${encodeURIComponent(name)}`;
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML =
+    `<div class="ico">${esc((name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4))}</div>
+     <div class="meta">
+       <div class="nm" title="${esc(name)}">${esc(name)}</div>
+       <div class="sub">${esc(src.name)} → ${esc((name.split('.').pop() || '').toUpperCase())}</div>
+     </div>
+     <a href="${durl}" download="${esc(name)}">下载</a>
+     <button class="ghost">打开文件夹</button>`;
+  card.querySelector('.ghost').onclick = () =>
+    fetch(`/api/reveal?job=${encodeURIComponent(jobId)}&name=${encodeURIComponent(name)}`);
+  tray.prepend(card);
+  while (tray.children.length > 2) tray.lastElementChild.remove();
+}
+
+function addOut(jobId, name) {
+  const box = $('#outs');
+  box.querySelector('.empty')?.remove();
+  const durl = `/api/download?job=${encodeURIComponent(jobId)}&name=${encodeURIComponent(name)}`;
+  const row = document.createElement('div');
+  row.className = 'out';
+  row.innerHTML = `<span title="${esc(name)}">${esc(name)}</span>
+    <a href="${durl}" download="${esc(name)}">下载</a>`;
+  box.prepend(row);
+  while (box.children.length > 4) box.lastElementChild.remove();
+}
+
+function setState(s, lamp) {
+  document.body.dataset.state = s;
+  $('#lamp').textContent = lamp;
+  $('#go').textContent = s === 'run' ? '加工中…' : '开始加工';
+  if (s !== 'idle') setTimeout(() => {
+    if (document.body.dataset.state === s && s !== 'run') {
+      document.body.dataset.state = 'idle'; $('#lamp').textContent = '待机';
+    }
+  }, 6000);
+}
+const paint = p => { $('#barFill').style.width = p + '%'; $('#pct').textContent = Math.round(p) + '%'; };
+function puff(delay = 0) {
+  setTimeout(() => {
+    const el = document.createElement('div');
+    el.className = 'puff';
+    el.style.left = (30 + Math.random() * 40) + '%';
+    el.style.top = (52 + Math.random() * 26) + 'px';
+    $('#chamber').appendChild(el);
+    requestAnimationFrame(() => el.classList.add('go'));
+    setTimeout(() => el.remove(), 1700);
+  }, delay);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+render();
+
+/* 自测钩子：/machine?auto=1 用内置样例跑一遍「投料→加工→出料」，截图验收用；
+   &still=1 时在出料后停掉动画，方便截到最终态 */
+if (new URLSearchParams(location.search).has('auto')) {
+  const still = new URLSearchParams(location.search).has('still');
+  setTimeout(() => {
+    addFiles([new File(['# 加工机自测\nhello from machine self-test\n第二行中文\n'], 'machine_selftest.txt')]);
+    $('#fmt').value = 'pdf';
+    $('#kvFmt').textContent = 'PDF';
+    run();
+  }, 400);
+  if (still) {
+    const t = setInterval(() => {
+      const card = document.querySelector('.tray .card');
+      if (card) {
+        card.style.animation = 'none';
+        clearInterval(t);
+      }
+    }, 200);
+  }
+}
+</script>
+</body>
+</html>
+
+
+
+

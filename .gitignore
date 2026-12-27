@@ -1,0 +1,34 @@
+# ---- 运行时数据、个人文件：绝不入库 ----
+# 上传的原始文件、转换产出、截图、临时脚本、审计输出都在这里
+work/
+log/
+*.log
+
+# ---- 本地引擎（第三方程序，体积几百 MB 到几 GB，按 README 自行安装）----
+bin/
+dl/
+LibreOffice/
+calibre/
+
+# ---- 构建与打包产物 ----
+build/
+dist/
+*.spec.bak
+*.pyz
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# ---- 旧的打包配置（现行的是 文件格式转换器.spec）----
+AConvertMachine.spec
+
+# ---- 系统 / 编辑器 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

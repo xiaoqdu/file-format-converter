@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aconvert 本地版</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">aconvert<i>本地版</i></div>
+  <nav id="nav"></nav>
+  <div class="caps" id="caps"></div>
+</header>
+
+<main id="main">
+  <section id="home" class="page active">
+    <h1>在线文件转换，离线跑</h1>
+    <p class="sub" id="sub">九类转换 + 工具，文件不出本机，不限制大小和次数。</p>
+
+    <div class="quick" id="quick">
+      <div class="q-head">快捷转换<span>任意文件 → 28 种常见格式</span></div>
+      <div class="q-body">
+        <input type="file" id="quick-file" hidden>
+        <button id="quick-pick" class="q-file">选择文件</button>
+        <span class="q-name" id="quick-name">未选择</span>
+        <select id="quick-format"></select>
+        <button class="primary" id="quick-go">转换</button>
+        <span class="status" id="quick-status"></span>
+      </div>
+      <div class="results" id="quick-results"></div>
+    </div>
+
+    <div class="grid" id="cat-grid"></div>
+    <h2 class="sec">工具箱</h2>
+    <div class="grid tools" id="tool-grid"></div>
+  </section>
+
+  <section id="convert" class="page">
+    <h1 id="convert-title"></h1>
+    <div class="drop" id="drop">
+      <input type="file" id="file" multiple hidden>
+      <p class="drop-main">把文件拖到这里，或 <button id="pick" class="link">选择文件</button></p>
+      <p class="drop-hint" id="drop-hint"></p>
+    </div>
+    <ul class="filelist" id="filelist"></ul>
+
+    <div class="panel" id="convert-panel">
+      <div class="row" id="target-row">
+        <label>目标格式</label>
+        <select id="target"></select>
+        <span class="count" id="target-count"></span>
+      </div>
+      <div class="row" id="url-row" hidden>
+        <label>网页地址</label>
+        <input type="url" id="url" placeholder="https://">
+      </div>
+
+      <div class="advanced">
+        <label class="switch"><input type="checkbox" id="adv-toggle"> 显示更多选项</label>
+        <div class="adv-body" id="adv-body"></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="go">开始转换</button>
+        <span class="status" id="status"></span>
+      </div>
+    </div>
+
+    <div class="results" id="results"></div>
+  </section>
+
+  <section id="tool" class="page">
+    <h1 id="tool-title"></h1>
+    <div class="drop" id="tool-drop">
+      <input type="file" id="tool-file" multiple hidden>
+      <p class="drop-main">把文件拖到这里，或 <button id="tool-pick" class="link">选择文件</button></p>
+      <p class="drop-hint" id="tool-hint"></p>
+    </div>
+    <ul class="filelist" id="tool-filelist"></ul>
+    <div class="panel">
+      <div class="adv-body open" id="tool-params"></div>
+      <div class="actions">
+        <button class="primary" id="tool-go">执行</button>
+        <span class="status" id="tool-status"></span>
+      </div>
+    </div>
+    <div class="results" id="tool-results"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+<script>
+window.addEventListener('load', async () => {
+  await new Promise(r => setTimeout(r, 300));
+  go('document');
+  const mk = (n, t) => new File([new TextEncoder().encode(t)], n, { type: 'text/plain' });
+  const files = [mk('甲.txt', '第一份内容 hello'), mk('乙.txt', '第二份内容 world'),
+                 mk('丙.txt', '第三份内容 batch'), mk('丁_pdf.txt', '第四份')];
+  document.querySelector('#target').value = 'pdf';
+  await runBatch(files, ids => ({ kind: 'convert', category: 'document', target: 'pdf', opts: {}, files: ids }),
+                 document.querySelector('#status'), '#results');
+  document.title = 'QUEUE-DONE';
+});
+</script>
+</body>
+</html>
+
+

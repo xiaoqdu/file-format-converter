@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件格式转换器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">文件格式转换器<i>本机版</i></div>
+  <nav id="nav"></nav>
+  <div class="caps" id="caps"></div>
+</header>
+
+<main id="main">
+  <section id="home" class="page active">
+    <h1>在线文件转换，离线跑</h1>
+    <p class="sub" id="sub">九类转换 + 工具，文件不出本机，不限制大小和次数。</p>
+
+    <div class="quick" id="quick">
+      <div class="q-head">快捷转换<span>任意文件 → 28 种常见格式</span></div>
+      <div class="q-body">
+        <input type="file" id="quick-file" hidden>
+        <button id="quick-pick" class="q-file">选择文件</button>
+        <span class="q-name" id="quick-name">未选择</span>
+        <select id="quick-format"></select>
+        <button class="primary" id="quick-go">转换</button>
+        <span class="status" id="quick-status"></span>
+      </div>
+      <div class="results" id="quick-results"></div>
+    </div>
+
+    <div class="grid" id="cat-grid"></div>
+    <h2 class="sec">工具箱</h2>
+    <div class="grid tools" id="tool-grid"></div>
+  </section>
+
+  <section id="convert" class="page">
+    <h1 id="convert-title"></h1>
+    <div class="drop" id="drop">
+      <input type="file" id="file" multiple hidden>
+      <p class="drop-main">把文件拖到这里，或 <button id="pick" class="link">选择文件</button></p>
+      <p class="drop-hint" id="drop-hint"></p>
+    </div>
+    <ul class="filelist" id="filelist"></ul>
+
+    <div class="panel" id="convert-panel">
+      <div class="row" id="target-row">
+        <label>目标格式</label>
+        <select id="target"></select>
+        <span class="count" id="target-count"></span>
+      </div>
+      <div class="row" id="url-row" hidden>
+        <label>网页地址</label>
+        <input type="url" id="url" placeholder="https://">
+      </div>
+
+      <div class="advanced">
+        <label class="switch"><input type="checkbox" id="adv-toggle"> 显示更多选项</label>
+        <div class="adv-body" id="adv-body"></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="go">开始转换</button>
+        <span class="status" id="status"></span>
+      </div>
+    </div>
+
+    <div class="results" id="results"></div>
+  </section>
+
+  <section id="edit" class="page">
+    <h1>文档编辑器</h1>
+    <p class="sub">载入 html / docx / xlsx / pptx / odt / ods / odp / rtf / txt / pdf，在浏览器里改，存回 HTML、TXT、MD、PDF 或 DOCX。</p>
+
+    <div class="ed-wrap">
+      <div class="ed-bar">
+        <button id="ed-load" class="q-file">载入文件</button>
+        <input type="file" id="ed-file" hidden>
+        <span class="ed-name" id="ed-name">未载入</span>
+        <span class="ed-sep"></span>
+        <button data-cmd="bold" title="加粗"><b>B</b></button>
+        <button data-cmd="italic" title="斜体"><i>I</i></button>
+        <button data-cmd="underline" title="下划线"><u>U</u></button>
+        <button data-block="h1">H1</button>
+        <button data-block="h2">H2</button>
+        <button data-block="p">正文</button>
+        <button data-cmd="insertUnorderedList">• 列表</button>
+        <button data-cmd="insertOrderedList">1. 列表</button>
+        <button data-cmd="justifyLeft">左</button>
+        <button data-cmd="justifyCenter">中</button>
+        <button data-cmd="justifyRight">右</button>
+        <button data-cmd="removeFormat">清格式</button>
+        <button id="ed-source">查看 HTML</button>
+      </div>
+
+      <div id="ed-surface" class="ed-surface" contenteditable="true"></div>
+      <textarea id="ed-source-area" class="ed-source" hidden spellcheck="false"></textarea>
+
+      <div class="ed-foot">
+        <select id="ed-format">
+          <option value="html">HTML</option>
+          <option value="txt">TXT</option>
+          <option value="md">MD</option>
+          <option value="pdf">PDF</option>
+          <option value="docx">DOCX</option>
+        </select>
+        <button class="primary" id="ed-save">保存文件</button>
+        <span class="status" id="ed-status"></span>
+        <span class="ed-count" id="ed-count"></span>
+      </div>
+      <div class="results" id="ed-results"></div>
+    </div>
+  </section>
+
+  <section id="base" class="page">
+    <h1>Base64 编解码</h1>
+    <p class="sub">对应站点 Convert Base64 Online：把文本编成 Base64，或把 Base64 解回文本。纯本地，不联网。</p>
+    <div class="tt-wrap">
+      <div class="tt-col">
+        <div class="tt-head">源内容<small>文本或 Base64 都粘这里</small></div>
+        <textarea id="b64-src" class="tt-area" spellcheck="false" placeholder="粘贴文本或 Base64…"></textarea>
+      </div>
+      <div class="tt-mid">
+        <button class="primary" id="b64-encode">编码 Base64 →</button>
+        <button id="b64-decode">← 解码成文本</button>
+        <button id="b64-swap" title="把结果放回源区">↑ 结果转源</button>
+        <span class="status" id="b64-status"></span>
+      </div>
+      <div class="tt-col">
+        <div class="tt-head">结果<small id="b64-meta">—</small></div>
+        <textarea id="b64-out" class="tt-area" spellcheck="false" readonly placeholder="结果出现在这里"></textarea>
+        <div class="tt-foot">
+          <button id="b64-copy">复制结果</button>
+          <button id="b64-clear">清空</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">编码按 UTF-8 处理，输出每 76 字符换行（与站点一致）；解码能容忍换行、空格、缺 padding 和 URL-safe 的 <code>-</code> <code>_</code>。</p>
+  </section>
+
+  <section id="case" class="page">
+    <h1>大小写转换</h1>
+    <p class="sub">对应站点 Convert Case Online：粘贴文本或载入文档，点按钮换大小写，再存成 TXT。</p>
+    <div class="cs-wrap">
+      <div class="ed-bar">
+        <button id="cs-load" class="q-file">载入文件</button>
+        <input type="file" id="cs-file" hidden>
+        <span class="ed-name" id="cs-name">未载入</span>
+        <span class="ed-sep"></span>
+        <button data-case="sentence" title="每句首字母大写">句首大写</button>
+        <button data-case="upper" title="全部大写">全大写</button>
+        <button data-case="lower" title="全部小写">全小写</button>
+        <button data-case="capitalized" title="每个词首字母大写">词首大写</button>
+        <button data-case="title" title="标题式，虚词小写">标题式</button>
+        <button data-case="alternating" title="大小写交替">交替</button>
+        <button data-case="inverse" title="大写变小写、小写变大写">互换</button>
+      </div>
+      <textarea id="cs-area" class="cs-area" spellcheck="false" placeholder="在这里粘贴文本，或用「载入文件」读入 docx / txt / pdf / html / md / csv…"></textarea>
+      <div class="ed-foot">
+        <button class="primary" id="cs-save">存成 TXT</button>
+        <span class="status" id="cs-status"></span>
+        <span class="ed-count" id="cs-count">0 字</span>
+      </div>
+      <div class="results" id="cs-results"></div>
+    </div>
+  </section>
+
+  <section id="imgedit" class="page">
+    <h1>图片编辑器</h1>
+    <p class="sub">对应站点 Edit image online：加载图片 → 裁剪/翻转/旋转/画笔/形状/文字/滤镜 → 下载。全部在这些画布上完成，不上传。</p>
+    <div class="ie-wrap">
+      <div class="ie-bar">
+        <button id="ie-load" class="q-file">加载图片</button>
+        <input type="file" id="ie-file" accept="image/*" hidden>
+        <span class="ed-sep"></span>
+        <button id="ie-undo" title="撤销 Ctrl+Z">撤销</button>
+        <button id="ie-redo" title="重做 Ctrl+Y">重做</button>
+        <button id="ie-reset" title="回到刚载入的样子">重置</button>
+        <span class="ed-sep"></span>
+        <button id="ie-rotl" title="逆时针 90°">↺ 左转</button>
+        <button id="ie-rotr" title="顺时针 90°">↻ 右转</button>
+        <button id="ie-fliph" title="水平翻转">⇄ 水平翻</button>
+        <button id="ie-flipv" title="垂直翻转">⇅ 垂直翻</button>
+        <span class="ed-sep"></span>
+        <select id="ie-mode" title="工具">
+          <option value="move">拖动/查看</option>
+          <option value="crop">裁剪（拖框）</option>
+          <option value="draw">画笔</option>
+          <option value="line">直线</option>
+          <option value="rect">矩形</option>
+          <option value="ellipse">椭圆</option>
+          <option value="text">文字</option>
+        </select>
+        <label class="ie-mini">色<input type="color" id="ie-color" value="#ff3b30"></label>
+        <label class="ie-mini">粗<input type="number" id="ie-width" value="4" min="1" max="80" style="width:52px"></label>
+        <button id="ie-crop-apply" hidden>应用裁剪</button>
+        <button id="ie-crop-cancel" hidden>取消</button>
+        <span class="ed-sep"></span>
+        <select id="ie-filter" title="滤镜">
+          <option value="">滤镜…</option>
+          <option value="gray">灰度</option>
+          <option value="invert">反色</option>
+          <option value="sepia">复古</option>
+          <option value="blur">模糊</option>
+          <option value="sharpen">锐化</option>
+          <option value="bright">提亮</option>
+          <option value="dark">压暗</option>
+          <option value="pixelate">像素化</option>
+          <option value="emboss">浮雕</option>
+        </select>
+      </div>
+      <div class="ie-stage" id="ie-stage">
+        <canvas id="ie-canvas"></canvas>
+        <div class="ie-empty" id="ie-empty">还没有图片。点「加载图片」，或把图片拖进来。</div>
+      </div>
+      <div class="ed-foot">
+        <select id="ie-format">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+          <option value="webp">WEBP</option>
+        </select>
+        <button class="primary" id="ie-save">保存到磁盘</button>
+        <span class="status" id="ie-status"></span>
+        <span class="ed-count" id="ie-size">—</span>
+      </div>
+      <div class="results" id="ie-results"></div>
+    </div>
+  </section>
+
+  <section id="tool" class="page">
+    <h1 id="tool-title"></h1>
+    <div class="drop" id="tool-drop">
+      <input type="file" id="tool-file" multiple hidden>
+      <p class="drop-main">把文件拖到这里，或 <button id="tool-pick" class="link">选择文件</button></p>
+      <p class="drop-hint" id="tool-hint"></p>
+    </div>
+    <ul class="filelist" id="tool-filelist"></ul>
+    <div class="panel">
+      <div class="adv-body open" id="tool-params"></div>
+      <div class="actions">
+        <button class="primary" id="tool-go">执行</button>
+        <span class="status" id="tool-status"></span>
+      </div>
+    </div>
+    <div class="results" id="tool-results"></div>
+  </section>
+</main>
+<script src="i18n-web.js"></script>
+<script src="app.js"></script>
+<script src="extras.js"></script>
+</body>
+</html>
+
