@@ -2,6 +2,26 @@
 
 把 `aconvert.com` 的九类转换搬到自己电脑上跑：文件不上传、不限制大小、不限次数。
 
+## 界面
+
+**桌面主界面（`/forge`，窗口默认打开这一页）** —— 四块面板：文件区域 / 文件类型按钮区域 / 文件格式转换加工区域 / 转换后文件存放区域。类型区按「文档 · 图片 · 视频 · 音频 · 其他」五组排列，每个格式用自己的图形图标，实测不可用的直接灰掉。
+
+![桌面主界面（中文）](docs/screenshots/forge-zh.jpg)
+
+![桌面主界面（English）](docs/screenshots/forge-en.jpg)
+
+**网页工作台（`/`）** —— 九类转换入口、快捷转换、23 件工具箱，以及文档编辑器 / Base64 / 大小写 / 图片编辑四页。
+
+![网页工作台（中文）](docs/screenshots/workbench-zh.png)
+
+![网页工作台（English）](docs/screenshots/workbench-en.png)
+
+![文档编辑器](docs/screenshots/editor-en.png)
+
+![Base64 编解码](docs/screenshots/base64-en.png)
+
+右上角的按钮切换中英双语（按钮上显示的是要切过去的语言），网页与桌面窗口共用同一个设置。
+
 ## 启动
 
 双击 `start.bat`（首次会自动打开浏览器到 `http://127.0.0.1:8770/`）。
