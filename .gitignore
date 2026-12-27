@@ -32,3 +32,6 @@ AConvertMachine.spec
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 打包出来的发布物
+release/
